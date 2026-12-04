@@ -1,0 +1,4 @@
+[global]
+# prose and tables are not wrapped; GitHub alerts (DOC-17) are separated by blank lines; relative links are not checked
+disable = ["MD013", "MD028", "MD057"]
+exclude = ["LICENSE.md"]

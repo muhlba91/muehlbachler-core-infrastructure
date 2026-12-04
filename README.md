@@ -41,6 +41,7 @@ This is a bootstrap repository: it creates Vault and therefore never reads from 
 
 - **CI:** Google credentials from workload identity (managed by `github-infrastructure`); a step loads the secrets into
   the job's environment.
+
 - **Locally:** with your Application Default Credentials (`gcloud auth application-default login`):
 
   ```bash
