@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/KitStream/netbird-pulumi-provider/sdk/go/netbird v0.0.0-20260919191558-542a8c184da4
-	github.com/muhlba91/pulumi-shared-library v0.0.0-20261208163631-5c82ce2941c5
+	github.com/muhlba91/pulumi-shared-library v0.0.0-20261209061011-64a2e10ac6b7
 	github.com/pulumi/pulumi-command/sdk v1.3.0
 	github.com/pulumi/pulumi-hcloud/sdk v1.44.0
 	github.com/pulumi/pulumi-tls/sdk/v5 v5.6.3
