@@ -1,22 +1,24 @@
 #!/bin/sh
 
 ### netbird ###
-cd /opt/netbird
+cd /opt/netbird || exit 1
 
 # installation check
 if [ -f /opt/netbird.state ]; then
     /bin/netbird-backup
 else
-    # restore from backup, if exists
-    rclone --config /opt/scaleway/rclone.conf sync -P scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/data/ /opt/netbird/data/
-    rclone --config /opt/scaleway/rclone.conf sync -P scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/postgres/ /opt/backup/netbird/
+    # restore from backup, if exists: any failure stops the installation, so it is retried
+    rclone --config /opt/scaleway/rclone.conf copy -P scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/data/ /opt/netbird/data/ || exit 1
+    rclone --config /opt/scaleway/rclone.conf copy -P scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/postgres/ /opt/backup/netbird/ || exit 1
     if [ ! -s /opt/netbird.pat ]; then
-        rclone --config /opt/scaleway/rclone.conf copyto -P scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/pat/netbird.pat /opt/netbird.pat || true
-        [ -f /opt/netbird.pat ] && chmod 600 /opt/netbird.pat
+        rclone --config /opt/scaleway/rclone.conf copy -P scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/pat/ /opt/ || exit 1
+        if [ -f /opt/netbird.pat ]; then
+            chmod 600 /opt/netbird.pat
+        fi
     fi
 
     # temporary start of the database only to restore the dump
-    docker compose --project-name netbird up -d postgres
+    docker compose --project-name netbird up -d postgres || exit 1
     until docker exec netbird-postgres pg_isready -h 127.0.0.1 -U netbird -d netbird > /dev/null 2>&1; do
         echo "Waiting for postgres to be ready..."
         sleep 5
@@ -27,7 +29,7 @@ else
         echo "no backup file found in /opt/backup/netbird. Skipping restore."
     else
         BACKUP_BASENAME=$(basename "$BACKUP_FILE")
-        docker exec netbird-postgres pg_restore -U netbird -d netbird --clean --if-exists --no-owner --no-privileges --role=netbird "/backups/$BACKUP_BASENAME"
+        docker exec netbird-postgres pg_restore -U netbird -d netbird --clean --if-exists --no-owner --no-privileges --role=netbird "/backups/$BACKUP_BASENAME" || exit 1
     fi
 
     # stop the temporary database for the systemd service to take precedence

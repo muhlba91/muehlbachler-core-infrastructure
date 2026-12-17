@@ -1,16 +1,33 @@
 #!/bin/sh
 
+# nothing to back up before the installation is finished: an empty server must not overwrite the remote backup
+[ -f /opt/netbird.state ] || exit 0
+
 # filename format: netbird-YYYYMMDD_HHMMSS.dump
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 FILENAME="netbird-${TIMESTAMP}.dump"
+FAILED=0
 
-# run backup
-docker exec netbird-postgres pg_dump -U netbird -d netbird -Fc -f "/backups/${FILENAME}"
+# run backup and upload it: old backups are only removed after a successful one
+if docker exec netbird-postgres pg_dump -U netbird -d netbird -Fc -f "/backups/${FILENAME}" \
+    && rclone --config /opt/scaleway/rclone.conf copy -P /opt/backup/netbird/ scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/postgres/; then
+    # retention policy: delete backups older than 3 days
+    find /opt/backup/netbird -maxdepth 1 -name "netbird-*.dump" -mtime +3 -print -delete
+    rclone --config /opt/scaleway/rclone.conf delete --min-age 4d scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/postgres/ || FAILED=1
+else
+    # a partial dump must not be restored later
+    rm -f "/opt/backup/netbird/${FILENAME}"
+    FAILED=1
+fi
 
-# retention policy: delete backups older than 3 days
-find /opt/backup/netbird -maxdepth 1 -name "netbird-*.dump" -mtime +3 -print -delete
+# upload data to scaleway: an empty directory must not wipe the remote copy
+if [ -n "$(ls -A /opt/netbird/data)" ]; then
+    rclone --config /opt/scaleway/rclone.conf sync -P /opt/netbird/data/ scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/data/ || FAILED=1
+else
+    FAILED=1
+fi
+if [ -f /opt/netbird.pat ]; then
+    rclone --config /opt/scaleway/rclone.conf copyto -P /opt/netbird.pat scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/pat/netbird.pat || FAILED=1
+fi
 
-# upload data to scaleway
-rclone --config /opt/scaleway/rclone.conf sync -P /opt/backup/netbird/ scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/postgres/ || true
-rclone --config /opt/scaleway/rclone.conf sync -P /opt/netbird/data/ scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/data/ || true
-[ -f /opt/netbird.pat ] && rclone --config /opt/scaleway/rclone.conf copyto -P /opt/netbird.pat scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/pat/netbird.pat || true
+exit "$FAILED"

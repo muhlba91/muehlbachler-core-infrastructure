@@ -9,7 +9,7 @@ if [ -f /opt/tailscale.state ]; then
 
     /bin/tailscale-backup
 else
-    rclone --config /opt/scaleway/rclone.conf sync -P scaleway:{{ .bucket.id }}/{{ .bucket.path }}/tailscale/state/ /opt/tailscale/state/
+    rclone --config /opt/scaleway/rclone.conf copy -P scaleway:{{ .bucket.id }}/{{ .bucket.path }}/tailscale/state/ /opt/tailscale/state/ || exit 1
 fi
 
 # restart tailscale

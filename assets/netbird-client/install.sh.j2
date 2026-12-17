@@ -9,7 +9,7 @@ if [ -f /opt/netbird-client.state ]; then
 
     /bin/netbird-client-backup
 else
-    rclone --config /opt/scaleway/rclone.conf sync -P scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird-client/state/ /opt/netbird-client/state/
+    rclone --config /opt/scaleway/rclone.conf copy -P scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird-client/state/ /opt/netbird-client/state/ || exit 1
 fi
 
 # restart netbird-client

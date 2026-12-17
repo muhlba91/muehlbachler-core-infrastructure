@@ -1,4 +1,9 @@
 #!/bin/sh
 
+# nothing to back up before the installation is finished: an empty server must not overwrite the remote backup
+[ -f /opt/netbird-client.state ] || exit 0
+# an empty directory must not wipe the remote copy
+[ -n "$(ls -A /opt/netbird-client/state)" ] || exit 1
+
 # upload data to scaleway
-rclone --config /opt/scaleway/rclone.conf sync -P /opt/netbird-client/state/ scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird-client/state/ || true
+rclone --config /opt/scaleway/rclone.conf sync -P /opt/netbird-client/state/ scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird-client/state/
