@@ -22,6 +22,10 @@ config:
         description: Allow incoming HTTPS traffic
         port: 443
         protocol: tcp
+      https-quic:
+        description: Allow incoming HTTP/3 traffic
+        port: 443
+        protocol: udp
       netbird-stun:
         description: Allow incoming NetBird STUN traffic
         port: 3478
