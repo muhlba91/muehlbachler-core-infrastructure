@@ -35,6 +35,8 @@ func createScalewayBucket(
 		Location:              pulumi.String(config.ScalewayDefaultRegion),
 		OneZoneTransitionDays: &oneZoneTransitionDays,
 		Labels:                config.CommonLabels(),
+		// the bucket holds all of Vault's data, and is deleted including its objects
+		PulumiOptions: []pulumi.ResourceOption{pulumi.Protect(true)},
 	})
 	if bErr != nil {
 		return nil, bErr
