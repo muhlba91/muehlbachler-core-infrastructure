@@ -62,6 +62,7 @@ config:
           - 2a11:6c7:f13:21::1
       de-bgpexchange-fra-001:
         asn: 24381
+        enforceFirstAs: false
         interfaceName: gre-bgpxch-fra
         gre:
           remoteIp: 193.148.249.248
@@ -90,7 +91,7 @@ config:
           key: 1
           tunnelIp: 2a0b:4e07:4d:fff::1b/127
           linkLocalIp: fe80::214:205:9c3a:61e7/64
-          mtu: 1476
+          mtu: 1472
         addresses:
           - 2a0b:4e07:4d:fff::1a
       de-as214205-ams2-001:
@@ -103,7 +104,7 @@ config:
           key: 10
           tunnelIp: 2a0b:4e07:4e:fffe::5/127
           linkLocalIp: fe80::214:205:4e2:b87d/64
-          mtu: 1476
+          mtu: 1472
         addresses:
           - 2a0b:4e07:4e:fffe::4
       nl-bgp43-ams-001:
