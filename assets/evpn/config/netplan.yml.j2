@@ -8,6 +8,8 @@ network:
   vrfs:
     {{ .vrf }}:
       table: {{ .table }}
+      # a VRF never gets an address: without this, the boot waits for it until systemd-networkd-wait-online times out
+      optional: true
       interfaces: [{{ .bridge }}]
   bridges:
     {{ .bridge }}:
