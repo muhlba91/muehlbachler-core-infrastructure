@@ -46,8 +46,15 @@ func installer(
 	firewallTunnels := []tunnel{}
 	configResources := []pulumi.ResourceOutput{}
 	configHashes := pulumi.Array{}
-	keys := slices.Collect(maps.Keys(bgpConfig.Neighbors))
-	slices.Sort(keys)
+	keys := slices.Sorted(maps.Keys(bgpConfig.Neighbors))
+	// the firewall of a tunnel must also allow the neighbors without a GRE block which share its interface
+	addresses := map[string][]string{}
+	for _, key := range keys {
+		neighbor := bgpConfig.Neighbors[key]
+		if neighbor.InterfaceName != nil {
+			addresses[*neighbor.InterfaceName] = append(addresses[*neighbor.InterfaceName], neighbor.Addresses...)
+		}
+	}
 	for _, key := range keys {
 		neighbor := bgpConfig.Neighbors[key]
 		if neighbor.GRE == nil {
@@ -55,7 +62,10 @@ func installer(
 		}
 
 		tunnels = append(tunnels, *neighbor.InterfaceName)
-		firewallTunnels = append(firewallTunnels, tunnel{name: *neighbor.InterfaceName, addresses: neighbor.Addresses})
+		firewallTunnels = append(
+			firewallTunnels,
+			tunnel{name: *neighbor.InterfaceName, addresses: addresses[*neighbor.InterfaceName]},
+		)
 
 		hash, resource := copyConfig(ctx, sshIPv4, neighbor, conn, opts...)
 		configHashes = append(configHashes, hash)

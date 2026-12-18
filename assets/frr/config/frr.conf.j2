@@ -132,6 +132,9 @@ router bgp {{ .bgp.LocalASN }}
 {{- range $i, $addr := $neighbor.Addresses }}
   neighbor {{ $addr }} peer-group EXTERNAL-PEERS
   neighbor {{ $addr }} remote-as {{ $neighbor.ASN }}
+{{- if $neighbor.SkipFirstASCheck }}
+  no neighbor {{ $addr }} enforce-first-as
+{{- end }}
 {{- if $neighbor.Password }}
   ! neighbor {{ $addr }} password {{ $neighbor.Password }}
 {{- end }}

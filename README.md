@@ -134,8 +134,9 @@ bgp:
     <name>:
       asn: the ASN
       addresses: a list of the neighbor addresses (an empty list keeps the tunnel, but configures no session)
-      interfaceName: the name of the GRE interface to the neighbor (must start with "gre-", max. 15 characters)
+      interfaceName: the name of the GRE interface to the neighbor (must start with "gre-", max. 15 characters; optional without a "gre" block); a neighbor without a "gre" block uses the tunnel of another one by setting its interfaceName, and a name without such a tunnel fails the deployment
       password: the BGP neighbor password (optional)
+      enforceFirstAs: whether updates must have the neighbor ASN first in their AS path, false for route servers which leave it out (optional, default: true)
       localPref: the local preference of the default route learned from the neighbor: equal values share the traffic, the highest wins (optional, default: 100; with egress)
       prepend: how often the local ASN is additionally prepended to the announced networks, which makes the neighbor less preferred for incoming traffic (optional, default: 0, max. 10)
       gre: the GRE tunnel configuration for this neighbor, if applicable
@@ -167,7 +168,7 @@ With `egress`, the upstream neighbors provide a default route, used only by the 
 The providers of the sites drop sources of the public networks (e.g., replies of exposed services): the sites send them to the hub, which forwards them to the upstreams.
 It requires `publicNetworks.ipv6`.
 
-The `gre-firewall` service protects the GRE interfaces: the host accepts only BGP from the neighbors, ICMPv6, and replies on them.
+The `gre-firewall` service protects the GRE interfaces: the host accepts on each of them only BGP from the neighbors with its interfaceName, ICMPv6, and replies.
 Traffic arriving on them is forwarded to the public networks only, and traffic leaving through them needs a source of the public networks.
 A GRETAP tunnel can be a shared layer 2 segment (e.g., an exchange).
 

@@ -11,10 +11,14 @@ type NeighborConfig struct {
 	Addresses []string `yaml:"addresses,omitempty"`
 	// ASN is the BGP neighbor autonomous system number.
 	ASN *uint32 `yaml:"asn,omitempty"`
-	// InterfaceName is the name of the interface.
+	// InterfaceName is the name of the GRE interface (optional without a GRE block):
+	// without one, that of another neighbor's tunnel, which this neighbor uses.
 	InterfaceName *string `yaml:"interfaceName,omitempty"`
 	// Password is the BGP neighbor password.
 	Password *string `yaml:"password,omitempty"`
+	// EnforceFirstAS rejects updates whose AS path does not start with the neighbor ASN (default: true):
+	// route servers, which leave their ASN out of the path, require false.
+	EnforceFirstAS *bool `yaml:"enforceFirstAs,omitempty"`
 	// GRE contains GRE tunnel configuration for this neighbor, if applicable.
 	GRE *GreConfig `yaml:"gre,omitempty"`
 	// LocalPref is the local preference of the default route learned from this neighbor (default: 100):
@@ -32,6 +36,11 @@ func (n *NeighborConfig) PrependPath(localASN uint32) string {
 		return ""
 	}
 	return strings.TrimSpace(strings.Repeat(fmt.Sprintf("%d ", localASN), *n.Prepend))
+}
+
+// SkipFirstASCheck reports whether the first AS check is disabled for the neighbor.
+func (n *NeighborConfig) SkipFirstASCheck() bool {
+	return n.EnforceFirstAS != nil && !*n.EnforceFirstAS
 }
 
 // GreConfig defines configuration data for a GRE tunnel associated with a BGP neighbor.
