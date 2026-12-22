@@ -7,6 +7,8 @@ import (
 
 // NeighborConfig defines configuration data for a BGP neighbor.
 type NeighborConfig struct {
+	// Name is the name of the neighbor: it must match the name of its configuration file.
+	Name string `yaml:"name"`
 	// Addresses is the list of BGP neighbor addresses: without any, no BGP session is configured (the tunnel is kept).
 	Addresses []string `yaml:"addresses,omitempty"`
 	// ASN is the BGP neighbor autonomous system number.
@@ -14,8 +16,8 @@ type NeighborConfig struct {
 	// InterfaceName is the name of the GRE interface (optional without a GRE block):
 	// without one, that of another neighbor's tunnel, which this neighbor uses.
 	InterfaceName *string `yaml:"interfaceName,omitempty"`
-	// Password is the BGP neighbor password.
-	Password *string `yaml:"password,omitempty"`
+	// Password is the BGP neighbor password: a secret, which the configuration files must not hold.
+	Password *string `yaml:"-"`
 	// EnforceFirstAS rejects updates whose AS path does not start with the neighbor ASN (default: true):
 	// route servers, which leave their ASN out of the path, require false.
 	EnforceFirstAS *bool `yaml:"enforceFirstAs,omitempty"`

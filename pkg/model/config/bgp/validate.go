@@ -49,14 +49,14 @@ func (c *Config) Validate() error {
 	for _, name := range slices.Sorted(maps.Keys(c.Neighbors)) {
 		neighbor := c.Neighbors[name]
 		if err := neighbor.validate(); err != nil {
-			errs = append(errs, fmt.Errorf("bgp.neighbors.%s: %w", name, err))
+			errs = append(errs, fmt.Errorf("bgp neighbor %s: %w", name, err))
 			continue
 		}
 		// without its tunnel, the firewall would silently not allow the neighbor
 		if neighbor.InterfaceName != nil && !tunnels[*neighbor.InterfaceName] {
 			errs = append(
 				errs,
-				fmt.Errorf("bgp.neighbors.%s: no gre tunnel has interfaceName %q", name, *neighbor.InterfaceName),
+				fmt.Errorf("bgp neighbor %s: no gre tunnel has interfaceName %q", name, *neighbor.InterfaceName),
 			)
 		}
 	}

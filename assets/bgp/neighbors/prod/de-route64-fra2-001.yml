@@ -1,0 +1,11 @@
+---
+name: de-route64-fra2-001
+asn: 212895
+interfaceName: gre-r64-fra2
+gre:
+  remoteIp: 185.121.24.139
+  tunnelIp: 2a11:6c7:f13:21::2/64
+  linkLocalIp: fe80::5f4:a8f4:e9b5:8d11/64
+  mtu: 1472
+addresses:
+  - 2a11:6c7:f13:21::1

@@ -1,0 +1,14 @@
+---
+name: de-as214205-ams2-001
+asn: 214205
+prepend: 3
+localPref: 50
+interfaceName: gre-214205-ams2
+gre:
+  remoteIp: 142.249.174.24
+  key: 10
+  tunnelIp: 2a0b:4e07:4e:fffe::5/127
+  linkLocalIp: fe80::214:205:4e2:b87d/64
+  mtu: 1472
+addresses:
+  - 2a0b:4e07:4e:fffe::4

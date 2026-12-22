@@ -4,7 +4,7 @@ package bgp
 type Config struct {
 	// LocalASN is the BGP local autonomous system number.
 	LocalASN uint32 `yaml:"localAsn,omitempty"`
-	// Neighbors are the BGP neighbors.
+	// Neighbors are the BGP neighbors, loaded from the neighbor configuration files.
 	Neighbors map[string]*NeighborConfig `yaml:"neighbors,omitempty"`
 	// PublicNetworks are the public networks to be advertised.
 	PublicNetworks *AdvertisedNetworksConfig `yaml:"publicNetworks,omitempty"`

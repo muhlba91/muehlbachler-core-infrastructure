@@ -1,0 +1,11 @@
+---
+name: de-freetransit-fra-001
+asn: 41051
+interfaceName: gre-ftr-fra
+gre:
+  remoteIp: 141.98.136.166
+  tunnelIp: 2a01:20e:1000:178::2/64
+  linkLocalIp: fe80::178:2:b4d1:7e36/64
+  mtu: 1476
+addresses:
+  - 2a01:20e:1000:178::1

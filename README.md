@@ -57,7 +57,7 @@ The initial bootstrap (what must exist before the first deployment, and how to s
 
 ## Configuration
 
-The following section describes the configuration which must be set in the Pulumi Stack.
+The following section describes the configuration of the Pulumi Stack and the BGP neighbor files (see [BGP](#bgp)).
 
 ***Attention:*** do use [Secrets Encryption](https://www.pulumi.com/docs/concepts/secrets/#:~:text=Pulumi%20never%20sends%20authentication%20secrets,“secrets”%20for%20extra%20protection.) provided by Pulumi for secret values!
 
@@ -130,22 +130,6 @@ dns:
 ```yaml
 bgp:
   localAsn: the local ASN
-  neighbors: a map of the external BGP neighbors (eBGP, e.g. over GRE)
-    <name>:
-      asn: the ASN
-      addresses: a list of the neighbor addresses (an empty list keeps the tunnel, but configures no session)
-      interfaceName: the name of the GRE interface to the neighbor (must start with "gre-", max. 15 characters; optional without a "gre" block); a neighbor without a "gre" block uses the tunnel of another one by setting its interfaceName, and a name without such a tunnel fails the deployment
-      password: the BGP neighbor password (optional)
-      enforceFirstAs: whether updates must have the neighbor ASN first in their AS path, false for route servers which leave it out (optional, default: true)
-      localPref: the local preference of the default route learned from the neighbor: equal values share the traffic, the highest wins (optional, default: 100; with egress)
-      prepend: how often the local ASN is additionally prepended to the announced networks, which makes the neighbor less preferred for incoming traffic (optional, default: 0, max. 10)
-      gre: the GRE tunnel configuration for this neighbor, if applicable
-        remoteIp: the GRE neighbor address
-        tunnelIp: the GRE tunnel IP address
-        linkLocalIp: the GRE link-local IP address
-        type: the type of the GRE network interface, "gre" or "gretap" (optional, default: "gre")
-        key: the GRE key of the tunnel, a positive number (optional; peers require it for multiple tunnels to the same endpoint)
-        mtu: the MTU of the GRE network interface (optional, default: 1472, max. 1476; 1462 for "gretap" on a 1500 byte path)
   publicNetworks: the public networks to be advertised
     ipv4: a list of IPv4 networks to advertise publicly
     ipv6: a list of IPv6 networks to advertise publicly
@@ -167,6 +151,27 @@ bgp:
 With `egress`, the upstream neighbors provide a default route, used only by the EVPN VRF (the sites), never by the hub.
 The providers of the sites drop sources of the public networks (e.g., replies of exposed services): the sites send them to the hub, which forwards them to the upstreams.
 It requires `publicNetworks.ipv6`.
+
+The external BGP neighbors (eBGP, e.g. over GRE) are not part of the stack configuration: each one is a file `assets/bgp/neighbors/<stack>/<name>.yml`. Copy `assets/templates/bgp-neighbor.yml` to add one.
+
+```yaml
+name: the neighbor name, identical to the file name without ".yml"
+asn: the ASN
+addresses: a list of the neighbor addresses (an empty list keeps the tunnel, but configures no session; optional, default: none)
+interfaceName: the name of the GRE interface to the neighbor (must start with "gre-", max. 15 characters; optional without a "gre" block); a neighbor without a "gre" block uses the tunnel of another one by setting its interfaceName, and a name without such a tunnel fails the deployment
+enforceFirstAs: whether updates must have the neighbor ASN first in their AS path, false for route servers which leave it out (optional, default: true)
+localPref: the local preference of the default route learned from the neighbor: equal values share the traffic, the highest wins (optional, default: 100; with egress)
+prepend: how often the local ASN is additionally prepended to the announced networks, which makes the neighbor less preferred for incoming traffic (optional, default: 0, max. 10)
+gre: the GRE tunnel configuration for this neighbor, if applicable
+  remoteIp: the GRE neighbor address
+  tunnelIp: the GRE tunnel IP address
+  linkLocalIp: the GRE link-local IP address
+  type: the type of the GRE network interface, "gre" or "gretap" (optional, default: "gre")
+  key: the GRE key of the tunnel, a positive number (optional; peers require it for multiple tunnels to the same endpoint)
+  mtu: the MTU of the GRE network interface (optional, default: 1472, max. 1476; 1462 for "gretap" on a 1500 byte path)
+```
+
+Unknown keys, keys or list items without a value, float values, further YAML documents, other files than `.yml` (except hidden ones) and a missing or empty stack directory fail the deployment. A `password` is a secret and is rejected in these files.
 
 The `gre-firewall` service protects the GRE interfaces: the host accepts on each of them only BGP from the neighbors with its interfaceName, ICMPv6, and replies.
 Traffic arriving on them is forwarded to the public networks only, and traffic leaving through them needs a source of the public networks.

@@ -1,0 +1,21 @@
+---
+# required neighbor settings
+name: bgp-neighbor # must match the file name without ".yml"
+asn: 64512
+
+# optional session settings
+addresses: [] # neighbor addresses; an empty list keeps the tunnel, but configures no session
+enforceFirstAs: true # false for route servers which leave their ASN out of the AS path
+localPref: 100 # the highest wins, equal values share the traffic (with egress)
+prepend: 0 # additional prepends of the local ASN, max. 10
+# password is a secret and must not be set in this file
+
+# optional GRE tunnel settings; with "gre", interfaceName, remoteIp, tunnelIp and linkLocalIp are required
+interfaceName: gre-neighbor # must start with "gre-", max. 15 characters; without "gre", the tunnel of another neighbor
+gre:
+  remoteIp: 192.0.2.1
+  tunnelIp: 2001:db8::2/64
+  linkLocalIp: fe80::2/64
+  type: gre # "gre" or "gretap"
+  # key: 1 # positive; no key by default
+  mtu: 1472 # max. 1476

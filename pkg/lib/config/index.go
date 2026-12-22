@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi/config"
@@ -14,7 +15,11 @@ import (
 	"github.com/muhlba91/muehlbachler-core-infrastructure/pkg/model/config/scaleway"
 	"github.com/muhlba91/muehlbachler-core-infrastructure/pkg/model/config/server"
 	"github.com/muhlba91/muehlbachler-core-infrastructure/pkg/model/config/tailscale"
+	"github.com/muhlba91/muehlbachler-core-infrastructure/pkg/util"
 )
+
+// neighborsDir is the directory of the BGP neighbor configuration files, with one subdirectory per stack.
+const neighborsDir = "./assets/bgp/neighbors"
 
 //nolint:gochecknoglobals // global configuration is acceptable here
 var (
@@ -65,6 +70,11 @@ func LoadConfig(
 
 	var bgpConfig bgp.Config
 	cfg.RequireObject("bgp", &bgpConfig)
+	neighbors, nErr := util.ParseNeighborsFromFiles(filepath.Join(neighborsDir, Environment))
+	if nErr != nil {
+		return nil, nil, nil, nil, nil, nil, nil, nil, nErr
+	}
+	bgpConfig.Neighbors = neighbors
 	if err := bgpConfig.Validate(); err != nil {
 		return nil, nil, nil, nil, nil, nil, nil, nil, fmt.Errorf("invalid bgp configuration: %w", err)
 	}

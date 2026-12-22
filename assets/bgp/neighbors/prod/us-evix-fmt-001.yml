@@ -1,0 +1,10 @@
+---
+# second route server, over the tunnel of nl-evix-ams-001
+name: us-evix-fmt-001
+asn: 137933
+enforceFirstAs: false
+prepend: 3
+localPref: 50
+interfaceName: gre-evix-ams
+addresses:
+  - 2602:fed2:fff:ffff::1

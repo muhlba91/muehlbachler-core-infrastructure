@@ -1,0 +1,15 @@
+---
+name: nl-evix-ams-001
+asn: 209762
+enforceFirstAs: false
+prepend: 3
+localPref: 50
+interfaceName: gre-evix-ams
+gre:
+  remoteIp: 206.83.40.65
+  tunnelIp: 2602:fed2:fff:ffff:6::148/64
+  type: gretap
+  linkLocalIp: fe80::20:1421:6e1f:4b92/64
+  mtu: 1400
+addresses:
+  - 2602:fed2:fff:ffff::253
