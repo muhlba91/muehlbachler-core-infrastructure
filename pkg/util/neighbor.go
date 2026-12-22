@@ -96,9 +96,8 @@ func parseNeighborFile(path string) (*bgp.NeighborConfig, error) {
 // The decoder would drop the former, and truncate the latter in integer fields.
 // node: The YAML node to search.
 func invalidLine(node *yaml.Node) int {
-	for i, child := range node.Content {
-		isValue := node.Kind == yaml.SequenceNode || (node.Kind == yaml.MappingNode && i%2 == 1)
-		if isValue && (child.ShortTag() == "!!null" || child.ShortTag() == "!!float") {
+	for _, child := range node.Content {
+		if child.ShortTag() == "!!null" || child.ShortTag() == "!!float" {
 			return child.Line
 		}
 		if line := invalidLine(child); line != 0 {
