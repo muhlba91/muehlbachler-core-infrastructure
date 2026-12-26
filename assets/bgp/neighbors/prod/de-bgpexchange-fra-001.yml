@@ -2,6 +2,7 @@
 name: de-bgpexchange-fra-001
 asn: 24381
 enforceFirstAs: false
+localPref: 50
 interfaceName: gre-bgpxch-fra
 gre:
   remoteIp: 193.148.249.248
