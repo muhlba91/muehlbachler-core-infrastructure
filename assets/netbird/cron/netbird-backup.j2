@@ -3,26 +3,37 @@
 # nothing to back up before the installation is finished: an empty server must not overwrite the remote backup
 [ -f /opt/netbird.state ] || exit 0
 
+# one run at a time
+exec 9> /run/netbird-backup.lock
+flock -w 600 9 || exit 1
+
 # filename format: netbird-YYYYMMDD_HHMMSS.dump
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 FILENAME="netbird-${TIMESTAMP}.dump"
 FAILED=0
 
-# run backup and upload it: old backups are only removed after a successful one
-if docker exec netbird-postgres pg_dump -U netbird -d netbird -Fc -f "/backups/${FILENAME}" \
-    && rclone --config /opt/scaleway/rclone.conf copy -P /opt/backup/netbird/ scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/postgres/; then
+# local dumps are only pruned after a successful dump, remote ones only after a successful upload
+if docker exec netbird-postgres pg_dump -U netbird -d netbird -Fc -f "/backups/${FILENAME}.partial" \
+    && mv "/opt/backup/netbird/${FILENAME}.partial" "/opt/backup/netbird/${FILENAME}"; then
     # retention policy: delete backups older than 3 days
-    find /opt/backup/netbird -maxdepth 1 -name "netbird-*.dump" -mtime +3 -print -delete
-    rclone --config /opt/scaleway/rclone.conf delete --min-age 4d scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/postgres/ || FAILED=1
+    find /opt/backup/netbird -maxdepth 1 -name "netbird-*.dump*" -mtime +3 -print -delete
+    if rclone --config /opt/scaleway/rclone.conf copy -P --include "netbird-*.dump" /opt/backup/netbird/ scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/postgres/; then
+        rclone --config /opt/scaleway/rclone.conf delete --min-age 4d scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/postgres/ || FAILED=1
+    else
+        FAILED=1
+    fi
 else
     # a partial dump must not be restored later
-    rm -f "/opt/backup/netbird/${FILENAME}"
+    rm -f "/opt/backup/netbird/${FILENAME}.partial"
     FAILED=1
 fi
 
-# upload data to scaleway: an empty directory must not wipe the remote copy
+# upload data to scaleway: an empty directory must not wipe the remote copy, replaced files are kept for 4 days
 if [ -n "$(ls -A /opt/netbird/data)" ]; then
-    rclone --config /opt/scaleway/rclone.conf sync -P /opt/netbird/data/ scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/data/ || FAILED=1
+    rclone --config /opt/scaleway/rclone.conf sync -P /opt/netbird/data/ scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/data/ \
+        --backup-dir "scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/data-history/${TIMESTAMP}" || FAILED=1
+    # the age counts from the replacement, not from the last change of the file
+    rclone --config /opt/scaleway/rclone.conf delete --use-server-modtime --min-age 4d scaleway:{{ .bucket.id }}/{{ .bucket.path }}/netbird/data-history/ || FAILED=1
 else
     FAILED=1
 fi
