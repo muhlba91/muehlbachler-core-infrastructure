@@ -157,7 +157,7 @@ With `egress`, the upstream neighbors provide a default route, used only by the 
 The providers of the sites drop sources of the public networks (e.g., replies of exposed services): the sites send them to the hub, which forwards them to the upstreams.
 It requires `publicNetworks.ipv6`.
 Upstreams with the same `localPref` share the traffic, also with AS paths of different length.
-The hub announces its default route to the sites even without any upstream: FRR has a [bug](https://github.com/FRRouting/frr/pull/23606) which prevents the withdrawal.
+The hub announces a default route to the sites only while an upstream provides one. Until FRR has [this fix](https://github.com/FRRouting/frr/pull/23606), the route can stay announced without any upstream if the preferred upstream changed since the start of FRR.
 
 The public networks are only announced while the hub knows a prefix of a site in them. A dead neighbor is detected within 60 seconds.
 

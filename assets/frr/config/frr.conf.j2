@@ -242,11 +242,7 @@ router bgp {{ .bgp.LocalASN }} vrf {{ .bgp.EVPN.VRF }}
 
   address-family l2vpn evpn
     advertise ipv4 unicast
+    ! with egress including the default route of the upstreams, while one provides it
     advertise ipv6 unicast
-{{- if .bgp.EVPN.Egress }}
-    ! needed until FRR has https://github.com/FRRouting/frr/pull/23606: without it, the default route of an upstream stays
-    ! announced to the sites after the upstream is gone. This one is announced even without any upstream.
-    default-originate ipv6
-{{- end }}
   exit-address-family
 exit
