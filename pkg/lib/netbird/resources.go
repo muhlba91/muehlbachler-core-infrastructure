@@ -110,6 +110,11 @@ func validateConfig(netbirdConfig *netbirdConf.Config) error {
 	if err := validateNetworkRange(netbirdConfig.NetworkRange); err != nil {
 		return err
 	}
+	if v6 := netbirdConfig.NetworkRangeIPv6; v6 != nil {
+		if prefix, err := netip.ParsePrefix(*v6); err != nil || !prefix.Addr().Is6() {
+			return fmt.Errorf("netbird: networkRangeIpv6 must be an IPv6 CIDR: %q", *v6)
+		}
+	}
 	client := netbirdConfig.Client
 	if client == nil || client.WireguardPort == nil || client.MTU == nil {
 		return errors.New("netbird: client.wireguardPort and client.mtu must be configured")

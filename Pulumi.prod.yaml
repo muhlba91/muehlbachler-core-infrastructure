@@ -84,3 +84,4 @@ config:
       wireguardPort: 65500
       mtu: 1420
     networkRange: 10.253.0.0/16
+    networkRangeIpv6: fdcc:f4c7:65fb:164b::/64

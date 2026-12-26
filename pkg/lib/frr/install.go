@@ -115,10 +115,11 @@ func createConfigs(
 		ip, _ := args[1].(string)
 
 		return template.Render("./assets/frr/config/frr.conf.j2", map[string]any{
-			"hostname": hostname,
-			"publicIp": ip,
-			"bgp":      bgpConfig,
-			"underlay": *netbirdConfig.NetworkRange,
+			"hostname":     hostname,
+			"publicIp":     ip,
+			"bgp":          bgpConfig,
+			"underlay":     *netbirdConfig.NetworkRange,
+			"underlayIPv6": netbirdConfig.NetworkRangeIPv6,
 		})
 	}).(pulumi.StringOutput)
 	frrConfigHash, frrConfigCopy := remotefile.CopyRendered(

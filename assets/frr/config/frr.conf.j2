@@ -16,6 +16,12 @@ vrf {{ .bgp.EVPN.VRF }}
   ipv6 route {{ . }} blackhole 254
 {{- end }}
 {{- end }}
+  ! the replies to the Tailscale, and NetBird clients (after the client NAT) must not end in the black hole of the
+  ! private networks
+  ipv6 route fd7a:115c:a1e0::/48 tailscale0 nexthop-vrf default
+{{- with .underlayIPv6 }}
+  ipv6 route {{ . }} wt0 nexthop-vrf default
+{{- end }}
 exit-vrf
 
 
@@ -119,7 +125,7 @@ router bgp {{ .bgp.LocalASN }}
   no bgp ebgp-requires-policy
   no bgp default ipv4-unicast
 {{- if .bgp.EVPN.Egress }}
-  ! default routes with the same local preference share the traffic, also with AS paths of different length
+  ! default routes with the same local preference share the traffic: the AS path length is ignored for all routes
   bgp bestpath as-path ignore
   bgp bestpath as-path multipath-relax
 {{- end }}
@@ -214,7 +220,7 @@ router bgp {{ .bgp.LocalASN }} vrf {{ .bgp.EVPN.VRF }}
   ! global configuration
   bgp router-id {{ .publicIp }}
 {{- if .bgp.EVPN.Egress }}
-  ! default routes with the same local preference share the traffic, also with AS paths of different length
+  ! default routes with the same local preference share the traffic: the AS path length is ignored for all routes
   bgp bestpath as-path ignore
   bgp bestpath as-path multipath-relax
 {{- end }}

@@ -10,6 +10,9 @@ type Config struct {
 	// NetworkRange is the IPv4 range (CIDR) the NetBird peers are addressed from.
 	// It must not overlap Tailscale (100.64.0.0/10), nor any other network routed with it.
 	NetworkRange *string `yaml:"networkRange,omitempty"`
+	// NetworkRangeIPv6 is the IPv6 range (CIDR) NetBird addresses the peers from (assigned by NetBird, optional).
+	// Without it, the clients cannot reach the sites over IPv6.
+	NetworkRangeIPv6 *string `yaml:"networkRangeIpv6,omitempty"`
 	// Client is the NetBird client of this server.
 	Client *ClientConfig `yaml:"client,omitempty"`
 }
