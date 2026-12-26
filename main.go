@@ -14,6 +14,7 @@ import (
 	scwUpload "github.com/muhlba91/pulumi-shared-library/pkg/util/storage/scaleway"
 	tlsProv "github.com/pulumi/pulumi-tls/sdk/v5/go/tls"
 
+	"github.com/muhlba91/muehlbachler-core-infrastructure/pkg/lib/cloudinit"
 	"github.com/muhlba91/muehlbachler-core-infrastructure/pkg/lib/config"
 	"github.com/muhlba91/muehlbachler-core-infrastructure/pkg/lib/docker"
 	"github.com/muhlba91/muehlbachler-core-infrastructure/pkg/lib/evpn"
@@ -66,6 +67,9 @@ func main() {
 		// dns
 		dnsEntries := dns.Create(ctx, dnsConfig, instance.PublicIPv4, instance.PublicIPv6)
 		dependsOn = append(dependsOn, dnsEntries...)
+
+		// cloud-init
+		cloudinit.Disable(ctx, instance.SSHIPv4, sshKey.PrivateKeyPem, pulumi.DependsOn(dependsOn))
 
 		// journal
 		jErr := journal.Install(ctx, instance.SSHIPv4, sshKey.PrivateKeyPem, pulumi.DependsOn(dependsOn))
