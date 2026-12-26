@@ -156,6 +156,10 @@ bgp:
 With `egress`, the upstream neighbors provide a default route, used only by the EVPN VRF (the sites), never by the hub.
 The providers of the sites drop sources of the public networks (e.g., replies of exposed services): the sites send them to the hub, which forwards them to the upstreams.
 It requires `publicNetworks.ipv6`.
+Upstreams with the same `localPref` share the traffic, also with AS paths of different length.
+The hub announces its default route to the sites even without any upstream: FRR has a [bug](https://github.com/FRRouting/frr/pull/23606) which prevents the withdrawal.
+
+The public networks are only announced while the hub knows a prefix of a site in them. A dead neighbor is detected within 60 seconds.
 
 The external BGP neighbors (eBGP, e.g. over GRE) are not part of the stack configuration: each one is a file `assets/bgp/neighbors/<stack>/<name>.yml`. Copy `assets/templates/bgp-neighbor.yml` to add one.
 
@@ -165,7 +169,7 @@ asn: the ASN
 addresses: a list of the neighbor addresses (an empty list keeps the tunnel, but configures no session; optional, default: none)
 interfaceName: the name of the GRE interface to the neighbor (must start with "gre-", max. 15 characters; optional without a "gre" block); a neighbor without a "gre" block uses the tunnel of another one by setting its interfaceName, and a name without such a tunnel fails the deployment
 enforceFirstAs: whether updates must have the neighbor ASN first in their AS path, false for route servers which leave it out (optional, default: true)
-localPref: the local preference of the default route learned from the neighbor: equal values share the traffic, the highest wins (optional, default: 100; with egress)
+localPref: the local preference of the default route learned from the neighbor: equal values share the traffic (up to `maximumPaths`), the highest wins (optional, default: 100; with egress)
 prepend: how often the local ASN is additionally prepended to the announced networks, which makes the neighbor less preferred for incoming traffic (optional, default: 0, max. 10)
 gre: the GRE tunnel configuration for this neighbor, if applicable
   remoteIp: the GRE neighbor address
