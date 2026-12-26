@@ -113,6 +113,11 @@ server:
   publicSsh: whether to allow public SSH access
 ```
 
+> [!IMPORTANT]
+> Hetzner does not sell the type `cx22` anymore (since January 2026): the running server is not affected, but a new one needs another type.
+> Set `type` to `cx23`, or `cpx22` if it is sold out: both are x86 with 2 vCPUs and 4 GB, `cax11` is ARM and untested.
+> The primary IPs are bound to `location`. If Falkenstein (`fsn1`) offers none of them, another location means new addresses: every GRE neighbor must change its tunnel endpoint.
+
 ### DNS
 
 ```yaml
