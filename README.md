@@ -18,7 +18,7 @@ Go, golangci-lint, Pulumi, and fnox are installed via mise, see [Development](#d
 
 ## Creating the Infrastructure
 
-To create the services, a [Pulumi Stack](https://www.pulumi.com/docs/concepts/stack/) with the correct configuration needs to exists.
+To create the services, a [Pulumi Stack](https://www.pulumi.com/docs/concepts/stack/) with the correct configuration needs to exist.
 
 The stack can be deployed via (see [Secrets](#secrets)):
 
@@ -28,7 +28,7 @@ fnox exec -- pulumi up
 
 ## Destroying the Infrastructure
 
-The entire infrastructure can be destroyed via:
+The server is protected against deletion: set `Protection: false` in `pkg/lib/hetzner/server/create.go` and deploy it first. The entire infrastructure can then be destroyed via:
 
 ```bash
 fnox exec -- pulumi destroy
@@ -68,6 +68,15 @@ bucketId: the bucket identifier to store output assets in
 backupBucketId: the backup bucket identifier
 ```
 
+### Scaleway
+
+```yaml
+scaleway:
+  organizationId: the Scaleway organization identifier
+  project: the Scaleway project identifier
+  dnsProject: the Scaleway project identifier for DNS
+```
+
 ### Google Cloud (GCP)
 
 Flux deployed applications can reference secrets being encrypted with [sops](https://github.com/mozilla/sops).
@@ -96,9 +105,9 @@ network:
   firewallRules: a map containing the firewall rules
     <name>:
       description: the description of the rule
-      protocol: the protocol (tcp/udp/icmp/..., optional)
-      port: the port or port range
-      sourceIps: the source IPs (for inbound rules, optional)
+      protocol: the protocol (tcp or udp)
+      port: the port (a single number)
+      sourceIps: the source IPs (optional, default: any)
 ```
 
 ### Server
@@ -109,14 +118,16 @@ The Hetzner server configuration.
 server:
   location: the Hetzner Cloud server location
   type: the Hetzner Cloud server type
-  ipv4: the IPv4 address of the server
-  publicSsh: whether to allow public SSH access
+  ipv4: the private IPv4 address of the server in the Hetzner Cloud network
+  publicSsh: whether to allow public SSH access (needed by the GRE tunnels: they use the address of the SSH connection)
 ```
 
 > [!IMPORTANT]
 > Hetzner does not sell the type `cx22` anymore (since January 2026): the running server is not affected, but a new one needs another type.
-> Set `type` to `cx23`, or `cpx22` if it is sold out: both are x86 with 2 vCPUs and 4 GB, `cax11` is ARM and untested.
-> The primary IPs are bound to `location`. If Falkenstein (`fsn1`) offers none of them, another location means new addresses: every GRE neighbor must change its tunnel endpoint.
+> Only for a new server (the running one would be resized, with a restart), set `type` to `cx23`, or `cpx22` if it is sold out. Both are x86 with 2 vCPUs and 4 GB, `cax11` is ARM and untested.
+
+> [!IMPORTANT]
+> Another `location` means a new server with another name and other addresses: every GRE neighbor must change its tunnel endpoint. It is only needed if Falkenstein (`fsn1`) offers neither type.
 
 ### DNS
 
@@ -124,7 +135,7 @@ server:
 dns:
   project: the Google Cloud project
   email: the ACME email address
-  entries: a map containing the DNS entries to create
+  entries: a map containing the DNS entries to create (`vault` and `netbird` are required)
     <name>:
       domain: the domain name
       zoneId: the Google Cloud DNS zone identifier
@@ -136,7 +147,6 @@ dns:
 bgp:
   localAsn: the local ASN
   publicNetworks: the public networks to be advertised
-    ipv4: a list of IPv4 networks to advertise publicly
     ipv6: a list of IPv6 networks to advertise publicly
   evpn: (required) the EVPN (L3VNI) configuration over the NetBird overlay (requires NetBird, see [NetBird](#netbird))
     vrf: the name of the VRF carrying the L3VNI (e.g. mesh)
@@ -156,10 +166,12 @@ bgp:
 With `egress`, the upstream neighbors provide a default route, used only by the EVPN VRF (the sites), never by the hub.
 The providers of the sites drop sources of the public networks (e.g., replies of exposed services): the sites send them to the hub, which forwards them to the upstreams.
 It requires `publicNetworks.ipv6`.
-Upstreams with the same `localPref` share the traffic, also with AS paths of different length.
-The hub announces a default route to the sites only while an upstream provides one. Until FRR has [this fix](https://github.com/FRRouting/frr/pull/23606), the route can stay announced without any upstream if the preferred upstream changed since the start of FRR.
+Upstreams with the same `localPref` share the traffic, also with AS paths of different length: the hub ignores the length for all routes, so a site cannot mark a backup path by prepending.
+The hub announces a default route to the sites only while an upstream provides one.
 
-The public networks are only announced while the hub knows a prefix of a site in them. A dead neighbor is detected within 60 seconds.
+FRR 10.7.1 lacks [this fix](https://github.com/FRRouting/frr/pull/23606): after the preferred upstream has changed, the sites can keep the default route when no upstream is left. The public network can stay on them in the same way. `systemctl restart frr` on the hub removes such routes, and interrupts all BGP sessions.
+
+The hub announces a public network to the neighbors only while a site announces a prefix inside it. A dead neighbor is detected within 60 seconds.
 
 The external BGP neighbors (eBGP, e.g. over GRE) are not part of the stack configuration: each one is a file `assets/bgp/neighbors/<stack>/<name>.yml`. Copy `assets/templates/bgp-neighbor.yml` to add one.
 
@@ -180,10 +192,10 @@ gre: the GRE tunnel configuration for this neighbor, if applicable
   mtu: the MTU of the GRE network interface (optional, default: 1472, max. 1476; 1462 for "gretap" on a 1500 byte path)
 ```
 
-Unknown keys, keys or list items without a value, float values, further YAML documents, other files than `.yml` (except hidden ones) and a missing or empty stack directory fail the deployment. A `password` is a secret and is rejected in these files.
+Unknown keys, keys or list items without a value, float values, further YAML documents, other files than `.yml` (except hidden ones) and a missing or empty stack directory fail the deployment. BGP passwords are not supported: a `password` key is rejected.
 
-The `gre-firewall` service protects the GRE interfaces: the host accepts on each of them only BGP from the neighbors with its interfaceName, ICMPv6, and replies. It drops forwarded packets with a source in the public or private (`fc00::/7`) networks: the sites trust both.
-Traffic arriving on them is forwarded to the public networks only, and traffic leaving through them needs a source of the public networks.
+The `gre-firewall` service protects the GRE interfaces: the host accepts on each of them only BGP from the neighbors with its interfaceName, ICMPv6, and replies. It drops packets forwarded from them with a source in the public or private (`fc00::/7`) networks, because the sites trust both. Only "packet too big" and "time exceeded" pass from private sources to the public networks.
+Traffic arriving on them is forwarded to the public networks only, and traffic leaving through them needs a source of the public networks. IPv4 is never forwarded from or into them.
 A GRETAP tunnel can be a shared layer 2 segment (e.g., an exchange).
 
 The site routers are dynamic BGP neighbors (EVPN) from the NetBird network range (`netbird.networkRange`), and need no change of this configuration.
@@ -230,6 +242,7 @@ netbird:
     name: the display name
     email: the login email
   networkRange: the IPv4 range (CIDR) the peers are addressed from (e.g. 10.253.0.0/16): it must not overlap with other network routed over the overlay
+  networkRangeIpv6: the IPv6 range (CIDR) NetBird has assigned to the account (optional, `ip -6 addr show wt0`): without it, the clients cannot reach the sites over IPv6 (a reinstallation without a backup assigns another one)
   client: the NetBird client running on this server
     wireguardPort: the fixed WireGuard (UDP) port of the client, must match the netbird-client firewall rule (e.g. 65500)
     mtu: the MTU of the client interface (e.g. 1420: the maximum for WireGuard on a 1500 byte link, 1370 remain for VXLAN on top)
@@ -250,15 +263,20 @@ netbird:
 > Directly after the setup, the initialization sets the domain `netbird.selfhosted` (the one hard-coded by the NetBird server), the category `private`, and the primary flag on the owner account.
 > This is only done on the first installation: for an existing instance, set `domain`, `domain_category`, and `is_domain_primary_account` of the owner account manually, and restart NetBird.
 
+The hourly backup (`/bin/netbird-backup`) uploads to the backup bucket: the database dumps (`postgres/`), the data directory (`data/`), its replaced and deleted files (`data-history/<timestamp>/`), and the token of the owner (`pat/`). Dumps and replaced files are kept for 4 days.
+A new server restores the latest dump, `data/`, and the token during the installation. Files of `data-history/` are restored by hand: stop the `netbird` service, copy them to `/opt/netbird/data/`, and start it again.
+
 > [!IMPORTANT]
-> If the NetBird database is lost, all clients must be registered again with a new setup key.
+> If the NetBird database and its backups are lost, all clients must be registered again with a new setup key.
 
 ---
 
 ## Continuous Integration and Automations
 
 - [GitHub Actions](https://docs.github.com/en/actions) are linting, and verifying the code.
-- [Renovate Bot](https://github.com/renovatebot/renovate) is updating Go modules, and GitHub Actions.
+- [Renovate Bot](https://github.com/renovatebot/renovate) is updating Go modules, GitHub Actions, Docker images, and tools.
+
+The services start with the image on the server: only a version which is not there yet is downloaded.
 
 ---
 
