@@ -1,1 +1,1 @@
-57 3 * * * root /bin/netbird-backup > /dev/null
+57 * * * * root /bin/netbird-backup > /dev/null
