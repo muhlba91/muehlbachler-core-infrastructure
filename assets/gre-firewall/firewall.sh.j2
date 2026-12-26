@@ -29,6 +29,11 @@ start)
   chain ip6tables filter GRE-FORWARD FORWARD
   chain ip6tables filter GRE-EGRESS FORWARD
   chain ip6tables mangle GRE-MSS FORWARD
+  # forged senders: our own networks, and private ones (the sites trust both) never enter through a tunnel
+{{- range .publicNetworks }}
+  ip6tables -A GRE-FORWARD -i gre+ -s {{ . }} -j DROP
+{{- end }}
+  ip6tables -A GRE-FORWARD -i gre+ -s fc00::/7 -j DROP
 {{- range .publicNetworks }}
   ip6tables -A GRE-FORWARD -i gre+ -d {{ . }} -j RETURN
   ip6tables -A GRE-EGRESS -o gre+ -s {{ . }} -j RETURN

@@ -173,7 +173,7 @@ gre: the GRE tunnel configuration for this neighbor, if applicable
 
 Unknown keys, keys or list items without a value, float values, further YAML documents, other files than `.yml` (except hidden ones) and a missing or empty stack directory fail the deployment. A `password` is a secret and is rejected in these files.
 
-The `gre-firewall` service protects the GRE interfaces: the host accepts on each of them only BGP from the neighbors with its interfaceName, ICMPv6, and replies.
+The `gre-firewall` service protects the GRE interfaces: the host accepts on each of them only BGP from the neighbors with its interfaceName, ICMPv6, and replies. It drops forwarded packets with a source in the public or private (`fc00::/7`) networks: the sites trust both.
 Traffic arriving on them is forwarded to the public networks only, and traffic leaving through them needs a source of the public networks.
 A GRETAP tunnel can be a shared layer 2 segment (e.g., an exchange).
 
