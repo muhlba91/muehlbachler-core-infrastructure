@@ -55,7 +55,8 @@ services:
       netbird:
       proxy:
     ports:
-      - "3478:3478/udp"
+      # IPv4 only: Docker proxies IPv6 clients to the IPv4 container, so STUN would tell them the address of the bridge
+      - "0.0.0.0:3478:3478/udp"
     volumes:
       - /opt/netbird/config.yml:/etc/netbird/config.yml
       - /opt/netbird/data:/var/lib/netbird

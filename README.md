@@ -215,6 +215,7 @@ tailscale:
 ### NetBird
 
 The NetBird server, and a NetBird client on this server are installed by Pulumi (DNS entry `netbird` is required, see [DNS](#dns)).
+STUN is only served over IPv4: on clients with IPv6, `netbird status -d` can show it as unavailable, but their connections work.
 The `netbird-stun` firewall rule (UDP `3478`) and the `netbird-client` firewall rule (UDP, the same port as `netbird.client.wireguardPort`) must exist, see [Network](#network).
 The NetBird client on the server enforces the NetBird access policies on traffic arriving through the overlay: only peers allowed by a policy reach the server (e.g. BGP and VXLAN for the `backbone` group).
 
