@@ -1,10 +1,14 @@
 [Unit]
 Description=GRE firewall rules (iptables)
 After=network.target
+# before FRR starts: a failed start is retried, but does not stop Docker
+Before=docker.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
+Restart=on-failure
+RestartSec=10
 ExecStart=/opt/gre-firewall/firewall.sh start
 ExecStop=/opt/gre-firewall/firewall.sh stop
 

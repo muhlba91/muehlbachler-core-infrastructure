@@ -26,20 +26,28 @@ case "${1:-start}" in
 start)
   chain ip6tables filter GRE-INPUT INPUT
   chain iptables filter GRE-INPUT INPUT
-  chain ip6tables filter GRE-FORWARD FORWARD
-  chain ip6tables filter GRE-EGRESS FORWARD
+  chain ip6tables mangle GRE-FORWARD FORWARD
+  chain iptables mangle GRE-FORWARD FORWARD
+  chain ip6tables mangle GRE-EGRESS FORWARD
   chain ip6tables mangle GRE-MSS FORWARD
-  # forged senders: our own networks, and private ones (the sites trust both) never enter through a tunnel
+  # forwarding is dropped in mangle, before the filter table, where Docker and Tailscale accept traffic
+  # the tunnels carry IPv6 only
+  iptables -t mangle -A GRE-FORWARD -i gre+ -j DROP
+  iptables -t mangle -A GRE-FORWARD -o gre+ -j DROP
+  # forged senders: our own networks, and private ones (the sites trust both) never enter through a tunnel, except
+  # the path errors of a neighbor with a private tunnel address
 {{- range .publicNetworks }}
-  ip6tables -A GRE-FORWARD -i gre+ -s {{ . }} -j DROP
+  ip6tables -t mangle -A GRE-FORWARD -i gre+ -s {{ . }} -j DROP
+  ip6tables -t mangle -A GRE-FORWARD -i gre+ -s fc00::/7 -d {{ . }} -p ipv6-icmp --icmpv6-type packet-too-big -j RETURN
+  ip6tables -t mangle -A GRE-FORWARD -i gre+ -s fc00::/7 -d {{ . }} -p ipv6-icmp --icmpv6-type time-exceeded -j RETURN
 {{- end }}
-  ip6tables -A GRE-FORWARD -i gre+ -s fc00::/7 -j DROP
+  ip6tables -t mangle -A GRE-FORWARD -i gre+ -s fc00::/7 -j DROP
 {{- range .publicNetworks }}
-  ip6tables -A GRE-FORWARD -i gre+ -d {{ . }} -j RETURN
-  ip6tables -A GRE-EGRESS -o gre+ -s {{ . }} -j RETURN
+  ip6tables -t mangle -A GRE-FORWARD -i gre+ -d {{ . }} -j RETURN
+  ip6tables -t mangle -A GRE-EGRESS -o gre+ -s {{ . }} -j RETURN
 {{- end }}
-  ip6tables -A GRE-FORWARD -i gre+ -j DROP
-  ip6tables -A GRE-EGRESS -o gre+ -j DROP
+  ip6tables -t mangle -A GRE-FORWARD -i gre+ -j DROP
+  ip6tables -t mangle -A GRE-EGRESS -o gre+ -j DROP
   # TCP MSS for traffic leaving through the tunnels
   ip6tables -t mangle -A GRE-MSS -o gre+ -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
 {{- range .tunnels }}
@@ -57,8 +65,9 @@ start)
 stop)
   unchain ip6tables filter GRE-INPUT INPUT
   unchain iptables filter GRE-INPUT INPUT
-  unchain ip6tables filter GRE-FORWARD FORWARD
-  unchain ip6tables filter GRE-EGRESS FORWARD
+  unchain ip6tables mangle GRE-FORWARD FORWARD
+  unchain iptables mangle GRE-FORWARD FORWARD
+  unchain ip6tables mangle GRE-EGRESS FORWARD
   unchain ip6tables mangle GRE-MSS FORWARD
   ;;
 *)

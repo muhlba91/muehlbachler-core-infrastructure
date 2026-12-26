@@ -20,7 +20,7 @@ type tunnel struct {
 
 // installFirewall installs the firewall rules of the GRE interfaces on the remote server via SSH:
 // the host only accepts BGP from the neighbors, ICMPv6, and replies on them,
-// and forwards from them to the public networks only.
+// and forwards from them to the public networks only (IPv6 without forged senders).
 // ctx: Pulumi context.
 // tunnels: The GRE interfaces with their BGP neighbors.
 // publicNetworks: The public IPv6 networks, the only destinations forwarded from the GRE interfaces.
