@@ -26,6 +26,8 @@ for file in /etc/netplan/*.yaml; do
     *)
       echo "found orphaned config: $filename. removing..."
       rm "$file"
+      # netplan does not reliably remove the interface itself
+      ip link delete "$short_name" 2>/dev/null || true
       ;;
   esac
 done
