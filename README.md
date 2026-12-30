@@ -230,6 +230,7 @@ The NetBird server, and a NetBird client on this server are installed by Pulumi 
 STUN is only served over IPv4: on clients with IPv6, `netbird status -d` can show it as unavailable, but their connections work.
 The `netbird-stun` firewall rule (UDP `3478`) and the `netbird-client` firewall rule (UDP, the same port as `netbird.client.wireguardPort`) must exist, see [Network](#network).
 The NetBird client on the server enforces the NetBird access policies on traffic arriving through the overlay: only peers allowed by a policy reach the server (e.g. BGP and VXLAN for the `backbone` group).
+It runs the post-quantum (ML-KEM) key exchange in permissive mode: peers without it connect with classic WireGuard.
 
 The server is the routing peer of the NetBird network `sites` for the NetBird clients (e.g. laptops): its resources are the networks leaked into the EVPN VRF and the public IPv6 networks, and the policy `admins` lets the group `admins` reach them.
 The server masquerades the clients to the client NAT addresses (`bgp.evpn.clientNat`), which it announces into EVPN: the sites route the replies back, and new sites appear dynamically through BGP (no change in NetBird).

@@ -18,6 +18,8 @@ services:
       # the NetBird access policies are enforced on traffic arriving through the overlay (own nftables tables)
       # NB_DISABLE_* settings are stored at the registration: a registered client only takes changes with 'netbird down' and 'netbird up'
       - NB_DISABLE_FIREWALL=false
+      # post-quantum (ML-KEM) pre-shared keys with the peers which run it too, classic WireGuard with the others (permissive)
+      - NB_ENABLE_PQ_MLKEM=true
       - NB_LOG_LEVEL=info
       # the setup key is only needed for the first registration: it is removed from the server once the client is connected
       - NB_SETUP_KEY={{ .setupKey }}
